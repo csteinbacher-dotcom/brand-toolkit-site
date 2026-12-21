@@ -528,6 +528,7 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
 .steps li span{font-size:13px;color:var(--g600)}
 .steps code{font-family:var(--mono);font-size:12px;background:var(--g100);padding:6px 8px;border-radius:6px;margin-top:6px;overflow-wrap:anywhere}
 .btn.sm{height:38px;padding:0 12px;font-size:13px;flex:none}
+.send-big{width:100%;justify-content:center;height:52px;font-size:15px}
 .st-btns{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
 .st-btns .btn{justify-content:center}
 .st-ok{font-style:normal;font-size:13px;color:var(--black);font-weight:500;margin-top:4px;display:flex;align-items:center;gap:6px}
@@ -596,6 +597,14 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
         <div class="label">2 · Your message</div>
         <textarea class="msg" id="rvMsg" rows="3" aria-label="Message to post in Slack" spellcheck="true">Hello @here, I have created this asset and am looking for a second set of eyes review. Thank you!</textarea>
       </div>
+      <div id="rvServer" hidden>
+        <div class="label">3 · Send it</div>
+        <button class="btn go send-big" id="rvSend" aria-disabled="true">Send to #discuss-creative-requests</button>
+        <div class="next" id="rvSent" hidden><b style="font-weight:500">Sent to #discuss-creative-requests.</b><div style="color:var(--g300);margin-top:4px">Anyone in the channel can give it the okay there.</div><a class="btn light sm" id="rvSentOpen" href="#" target="_blank" rel="noopener" style="margin-top:10px">Open channel ↗</a></div>
+        <div class="rv-err" id="rvSendErr" hidden></div>
+        <button class="btn link" id="rvManual" style="margin-top:10px">Send it by hand instead</button>
+      </div>
+      <div id="rvManualFlow">
       <div class="label">3 · Send it <span id="stProg" style="float:right"></span></div>
       <ol class="steps guided" id="teamSteps">
         <li data-st="1">
@@ -617,7 +626,8 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
         </li>
       </ol>
       <div class="rv-err" id="rvErr" hidden></div>
-      <div class="mnote">Your file stays in your browser. Nothing is uploaded or saved here, and reviews happen in Slack.</div>
+      </div>
+      <div class="mnote" id="rvNote">Your file stays in your browser. Nothing is uploaded or saved here, and reviews happen in Slack.</div>
     </div>
   </div>
 </div>
@@ -925,6 +935,9 @@ function closeReview(){
   $("rvFile").value=""; $("dropIn").innerHTML='<b>Drop your file here</b>or click to choose. Images, PDFs, decks or video.';
   $("rvMsg").value = REVIEW_MSG;
   rvReset();
+  rvForceManual = false; rvApplyMode();
+  $("rvSend").setAttribute("aria-disabled","true"); $("rvSend").hidden = false; $("rvSend").textContent = "Send to #discuss-creative-requests";
+  $("rvSent").hidden = true; $("rvSendErr").hidden = true; $("rvManual").hidden = false;
   lastFocus?.focus?.();
 }
 const isImg = f => !!f && /^image\/(png|jpe?g|gif|webp|bmp)$/i.test(f.type);
@@ -1008,6 +1021,8 @@ function setReviewFile(f){
   if(f.type.startsWith("image/")){ rvURL=URL.createObjectURL(f); $("dropIn").innerHTML=`<img src="${rvURL}" alt=""><b>${esc(f.name)}</b><small>${kb} · click to change</small>`; }
   else $("dropIn").innerHTML=`<b>${esc(f.name)}</b><small>${kb} · click to change</small>`;
   rvReset();
+  $("rvSend").setAttribute("aria-disabled","false"); $("rvSend").hidden = false; $("rvSend").textContent = "Send to #discuss-creative-requests";
+  $("rvSent").hidden = true; $("rvSendErr").hidden = true; $("rvManual").hidden = false;
 }
 function selectMsg(){ try{ const t=$("rvMsg"); t.focus(); t.select(); }catch(_){} }
 
@@ -1074,6 +1089,49 @@ $("rvCopyImg").addEventListener("click", ()=>{
 $("rvImgDone").addEventListener("click", ()=>{
   if(off($("rvImgDone"))) return;
   setOk("st3Ok","Copied."); if(rvStage < 4) rvGo(4);
+});
+
+/* Server mode (Rapid Build): the toolkit's own server posts to Slack. Detected by asking it; absent elsewhere. */
+let serverMode = false, rvForceManual = false, sending = false, reviewMaxMB = 20;
+function rvApplyMode(){
+  const srv = serverMode && !rvForceManual;
+  $("rvServer").hidden = !srv; $("rvManualFlow").hidden = srv;
+  $("rvNote").textContent = srv ? "Your file goes straight to Slack. The toolkit doesn’t keep a copy, and reviews happen in Slack."
+                                : "Your file stays in your browser. Nothing is uploaded or saved here, and reviews happen in Slack.";
+}
+(async()=>{
+  try{
+    const r = await fetch("/api/review/config", { credentials: "same-origin", cache: "no-store" });
+    if(r.ok){ const c = await r.json(); if(c && c.enabled === true){ serverMode = true; reviewMaxMB = c.max_mb || 20; rvApplyMode(); } }
+  }catch(_){}
+})();
+$("rvSentOpen").href = LINKS.slack;
+function rvSendError(text, offerManual){
+  $("rvSendErr").innerHTML = esc(text) + (offerManual ? ' You can still <a href="#" id="rvManualLink">send it by hand</a>.' : "");
+  $("rvSendErr").hidden = false;
+  const l = $("rvManualLink"); if(l) l.onclick = e => { e.preventDefault(); rvForceManual = true; rvApplyMode(); };
+}
+$("rvManual").addEventListener("click", ()=>{ rvForceManual = true; rvApplyMode(); });
+$("rvSend").addEventListener("click", async ()=>{
+  if(sending || off($("rvSend")) || !rvBlobFile) return;
+  if(rvBlobFile.size > reviewMaxMB * 1024 * 1024){ rvSendError(`That file is over ${reviewMaxMB} MB. Share a smaller version or a link instead.`, false); return; }
+  sending = true; $("rvSendErr").hidden = true;
+  const btn = $("rvSend"); btn.textContent = "Sending…"; btn.setAttribute("aria-disabled","true");
+  const fd = new FormData(); fd.append("file", rvBlobFile, rvBlobFile.name); fd.append("message", getMsg());
+  try{
+    const r = await fetch("/api/review", { method: "POST", body: fd, credentials: "same-origin" });
+    let detail = ""; try{ const j = await r.json(); detail = (j && (j.detail || j.message)) || ""; }catch(_){}
+    if(r.ok){
+      btn.hidden = true; $("rvManual").hidden = true; $("rvSent").hidden = false; toast("Sent to Slack.");
+    } else {
+      btn.textContent = "Send to #discuss-creative-requests"; btn.setAttribute("aria-disabled","false");
+      const manual = r.status === 409 || r.status === 503 || r.status === 502;
+      rvSendError(typeof detail === "string" && detail ? detail : "That didn’t send.", manual);
+    }
+  }catch(_){
+    btn.textContent = "Send to #discuss-creative-requests"; btn.setAttribute("aria-disabled","false");
+    rvSendError("Couldn’t reach the toolkit server. Check your connection and try again.", true);
+  }finally{ sending = false; }
 });
 
 /* Hosted: draft in Slack with the viewer's own Slack connector */

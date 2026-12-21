@@ -8,7 +8,7 @@ Owner: Christian, Creative (Video & Design)
 
 ## How this repo is set up
 
-This repo is public so Rapid Build can build it, so **no internal links live here**. `index.html` uses placeholders such as `${LINK_GUIDELINES}`. When the container starts, `docker/40-render-links.sh` fills them in from environment variables set on the Rapid Build service (**Variables** tab of `brand-toolkit-v1`). Unset variables become empty links, and the container log lists which ones are missing.
+This repo is public so Rapid Build can build it, so **no internal links or secrets live here**. `index.html` uses placeholders such as `${LINK_GUIDELINES}`. When the server starts, it fills them in from environment variables set on the Rapid Build service (**Variables** tab of `brand-toolkit-v1`). Unset variables become empty links, and the log lists which ones are missing.
 
 | Variable | What it points to |
 |---|---|
@@ -30,6 +30,9 @@ This repo is public so Rapid Build can build it, so **no internal links live her
 | `LINK_MESSAGING` | Messaging framework |
 | `LINK_CLAIMS` | Approved Claims spreadsheet |
 | `LINK_CONTENT_TEMPLATE` | Content Submission Template |
+| `SLACK_BOT_TOKEN` | Slack app bot token for Creative review sending. **Mark as secret.** Without it, sending is off and the page shows the manual steps |
+| `SLACK_CHANNEL_NAME` | Optional display name of the review channel (default `discuss-creative-requests`) |
+| `REVIEW_MAX_MB` | Optional upload cap in MB (default 20) |
 
 To change a link, edit the variable in Rapid Build and save (the service redeploys on its own). No code change needed.
 
@@ -37,7 +40,20 @@ To change a link, edit the variable in Rapid Build and save (the service redeplo
 
 - `index.html`: the whole app (content block at the top of the script, marked CONTENT)
 - `images/`: example creative and logo lockups
-- `Dockerfile`, `nginx/`, `docker/`: serve the site on `PORT` (8080) with a `/healthz` check
+- `app/`: small Python server (FastAPI). Serves the site on `PORT` (8080), answers `/healthz`, fills the link placeholders at startup, and handles Creative review sending
+- `Dockerfile`: builds the server
+
+## Creative review sending
+
+"Send for team review" posts the person's file and message to the review channel in one click:
+
+1. The page sends the file and message to `POST /api/review` on this server.
+2. The server checks who's signed in (Rapid Build forwards the Okta identity), then uploads the file to Slack with the message and "Sent by @name via the Brand Toolkit".
+3. Nothing is stored. The file is held in memory only until Slack has it.
+
+Safeguards: sign-in required, images/PDF/decks/video only, 20 MB cap, 6 posts per person per 10 minutes, and message text is escaped so only `@here` becomes a mention.
+
+The Slack app needs bot scopes `files:write` and `chat:write` (plus `users:read.email` to tag the sender), and it must be added to the channel.
 
 ## Access and hosting
 
