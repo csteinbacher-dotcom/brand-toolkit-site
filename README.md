@@ -1,6 +1,8 @@
 # RapidSOS brand toolkit (site)
 
-Internal self-serve reference for the RapidSOS brand: templates and examples, a size finder, brand basics and Gutcheck, AI skills, and Creative review. Deployed on Rapid Build (VPN + Okta sign-in).
+Internal self-serve reference for the RapidSOS brand: templates and examples, a size finder, brand basics and Gutcheck, AI skills, and Creative review.
+
+**Live at https://brand.hub.rapidsos.com.** Any RapidSOS employee can open it from anywhere (no VPN needed) after signing in with Okta. Anyone without a RapidSOS sign-in only sees the Okta login page.
 
 Owner: Christian, Creative (Video & Design)
 
@@ -29,7 +31,7 @@ This repo is public so Rapid Build can build it, so **no internal links live her
 | `LINK_CLAIMS` | Approved Claims spreadsheet |
 | `LINK_CONTENT_TEMPLATE` | Content Submission Template |
 
-To change a link, edit the variable in Rapid Build and restart the service. No code change needed.
+To change a link, edit the variable in Rapid Build and save (the service redeploys on its own). No code change needed.
 
 ## Files
 
@@ -37,6 +39,12 @@ To change a link, edit the variable in Rapid Build and restart the service. No c
 - `images/`: example creative and logo lockups
 - `Dockerfile`, `nginx/`, `docker/`: serve the site on `PORT` (8080) with a `/healthz` check
 
+## Access and hosting
+
+- Rapid Build service `brand-toolkit-v1`, **Brand Toolkit V1** workspace, production environment.
+- Address: the custom domain `brand.hub.rapidsos.com`. `hub.rapidsos.com` is a public-tier domain, so the site is reachable off VPN, and Rapid Build requires sign-in on it (app auth can't be turned off while the domain is attached).
+- Removing the custom domain sends the service back to its generated `*.rapidsos.build` address, VPN-only.
+
 ## Deploy
 
-Push to `main`, then **Redeploy** `brand-toolkit-v1` in Rapid Build.
+Push to `main`, then **Redeploy** `brand-toolkit-v1` in Rapid Build. Link changes don't need a deploy: edit the variable and save.
