@@ -397,46 +397,56 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
 
   <!-- REQUEST -->
   <style>
-  .wiz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-bottom:28px}
-  .quiz{padding:28px;min-height:340px;display:flex;flex-direction:column}
-  .prog{display:flex;gap:6px;margin-bottom:24px}
-  .prog i{flex:1;height:4px;border-radius:2px;background:var(--g200);transition:background .2s}
-  .prog i.on{background:var(--black)}
-  .q{font-size:24px;font-weight:500;letter-spacing:-.01em;line-height:1.2;margin:0 0 20px}
-  .ans{display:flex;flex-direction:column;gap:10px}
-  .ans button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:16px 18px;border-radius:10px;border:1px solid var(--g300);background:var(--white);font-size:15px;min-height:56px;transition:.15s}
-  .ans button:hover{border-color:var(--black);background:var(--g50)}
-  .ans button small{display:block;color:var(--g600);font-size:13px;margin-top:2px}
-  .back{margin-top:auto;padding-top:20px;background:none;border:0;color:var(--g600);font-size:14px;align-self:flex-start;padding-left:0}
-  .back:hover{color:var(--black)}
-  .rec{background:var(--black);color:var(--white);border-radius:12px;padding:28px;display:flex;flex-direction:column}
-  .rec .label{color:var(--g400)}
-  .rec h3{font-size:28px;font-weight:500;letter-spacing:-.01em;margin:4px 0 10px;line-height:1.1}
-  .rec p{color:var(--g300);margin:0 0 20px;font-size:15px}
-  .rec .btn{background:var(--white);color:var(--black);border-color:var(--white);align-self:flex-start}
-  .rec .btn:hover{background:var(--g200)}
-  .rec .urgent{margin-top:16px;padding:12px 14px;border:1px solid #333;border-radius:8px;font-size:14px;color:var(--g200);display:flex;gap:10px;align-items:flex-start}
-  .rec .urgent i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:6px}
-  .rec .urgent a{color:var(--white)}
-  .rec .wait{color:var(--g500);margin:auto 0;font-size:15px}
-  .routes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .route{padding:18px;display:flex;flex-direction:column;gap:6px;text-decoration:none;transition:border-color .15s}
-  .route:hover{border-color:var(--black)}
-  .route b{font-weight:500}
-  .route small{color:var(--g600);font-size:13px;flex:1}
-  .route span{font-size:13px;font-weight:500;margin-top:8px}
-  @media(max-width:1000px){.wiz{grid-template-columns:1fr}.routes{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:480px){.routes{grid-template-columns:1fr}}
+  .hw-steps{list-style:none;margin:0 0 36px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .hw-step{background:var(--white);border:1px solid var(--g200);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;min-height:236px}
+  .hw-step .n{font-size:13px;color:var(--g600)}
+  .hw-step h2{font-size:22px;font-weight:500;margin:0;letter-spacing:-.01em}
+  .hw-step p{margin:0;font-size:14px;color:var(--g600);line-height:1.5;flex:1}
+  .hw-step .btn{align-self:flex-start}
+  .hw-step.first{background:var(--black);color:var(--white);border-color:var(--black)}
+  .hw-step.first .n{color:var(--g400)}
+  .hw-step.first p{color:var(--g300)}
+  .hw-step.first .btn{background:var(--white);color:var(--black);border-color:var(--white)}
+  .hw-step.first .btn:hover{background:var(--g200)}
+  .hw-step:not(.first) .btn{background:var(--white);color:var(--black);border-color:var(--black)}
+  .hw-step:not(.first) .btn:hover{background:var(--g100)}
+  .include{background:var(--white);border:1px solid var(--g200);border-radius:12px}
+  .include div{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;padding:16px 22px;font-size:15px;border-top:1px solid var(--g100)}
+  .include div:first-child{border-top:0}
+  .include b{font-weight:500}
+  .include span{color:var(--g600)}
+  @media(max-width:1000px){.hw-steps{grid-template-columns:1fr}.hw-step{min-height:0}}
+  @media(max-width:600px){.include div{grid-template-columns:1fr;gap:4px}}
   </style>
   <section class="view" id="v-request">
     <h1>How we work</h1>
-    <p class="sub">How work reaches the Creative team, and which route fits what. Requests go through these existing channels, not this page. Full process: <a href="${LINK_PROCESS}" target="_blank" rel="noopener">How to submit creative requests</a>.</p>
-    <div class="wiz">
-      <div class="panel quiz" id="quiz"></div>
-      <div class="rec" id="rec"></div>
+    <p class="sub">Getting work from Creative, in three steps. Full process: <a href="${LINK_PROCESS}" target="_blank" rel="noopener">How to submit creative requests</a>.</p>
+    <ol class="hw-steps">
+      <li class="hw-step first">
+        <div class="n">Step 1</div>
+        <h2>Submit the request form</h2>
+        <p>Everything goes through it: new creative, campaign or event work, and website fixes.</p>
+        <a class="btn" href="${LINK_FORM_REQUEST}" target="_blank" rel="noopener">Open the request form ↗</a>
+      </li>
+      <li class="hw-step">
+        <div class="n">Step 2 · only if urgent</div>
+        <h2>Due in under 48 hours?</h2>
+        <p>After you submit, post in #discuss-creative-requests so we see it. We’ll reply in thread.</p>
+        <a class="btn" href="${LINK_SLACK}" target="_blank" rel="noopener">Open in Slack ↗</a>
+      </li>
+      <li class="hw-step">
+        <div class="n">Step 3 · before it goes out</div>
+        <h2>Get a creative review</h2>
+        <p>Check it yourself with the gutcheck skill, or send high-tier work to the team.</p>
+        <button class="btn" type="button" data-review="1">Start a review</button>
+      </li>
+    </ol>
+    <div class="row-head"><h2>In your request, include</h2></div>
+    <div class="include">
+      <div><b>One-off creative</b><span>What it is, where it’s going and when you need it.</span></div>
+      <div><b>Campaign or event work</b><span>The campaign or event it belongs to.</span></div>
+      <div><b>Website fix</b><span>The page URL and what needs fixing.</span></div>
     </div>
-    <div class="row-head"><h2>The four routes</h2></div>
-    <div class="routes" id="routes"></div>
   </section>
 </main>
 </div>
@@ -773,12 +783,6 @@ const DONTS = [
   ["Assets","Use old logos or pre-2026 assets.","Start from the 2026 brand assets or an existing template."]
 ];
 
-const ROUTES = {
-  form:   { t: "Creative request form", s: "One-off assets that aren’t part of an existing project, like a single social post or graphic.", cta: "Open the request form", href: LINKS.requestForm },
-  board:  { t: "Campaign or event work", s: "Work tied to an existing campaign or event. Submit it through the Creative request form and name the campaign or event it belongs to.", cta: "Open the request form", href: LINKS.requestForm },
-  web:    { t: "Website fixes and bugs", s: "Broken links, typos, incorrect data or URL changes on the website. Submit it through the Creative request form with the page URL and what needs fixing.", cta: "Open the request form", href: LINKS.requestForm },
-  slack:  { t: "Slack follow-ups", s: "Due in less than 48 hours? Follow up in #discuss-creative-requests and we’ll reply in thread.", cta: "Open in Slack", href: LINKS.slack }
-};
 
 /* ========================= APP ========================= */
 const $ = id => document.getElementById(id);
@@ -1190,44 +1194,6 @@ dz.addEventListener("drop", e=>setReviewFile(e.dataTransfer.files[0]));
 $("rvClose").onclick=closeReview;
 $("rv").addEventListener("click", e=>{ if(e.target.id==="rv") closeReview(); });
 
-/* REQUEST WIZARD */
-const QS = {
-  start: { q: "Not sure which route fits? What kind of work is it?", a: [["New creative","A graphic, social post, video or design","campaign"],["A website fix","Broken link, typo, wrong data or URL change",{route:"web"}]] },
-  campaign: { q: "Is it part of a campaign or event that’s already underway?", a: [["Yes","It belongs to an existing project","urgent:board"],["No, it’s a one-off","A single post or graphic on its own","urgent:form"]] },
-  urgent: { q: "Is it due in less than 48 hours?", a: [["Yes, it’s urgent","",true],["No, I have time","",false]] }
-};
-let path = [], pending = null, result = null;
-function renderQuiz(){
-  const step = result ? null : (path.length ? path[path.length-1] : "start");
-  const n = result ? 3 : (step==="start"?1:step==="campaign"?2:3);
-  if(result){
-    $("quiz").innerHTML = `<div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i></div><p class="q">That’s the one.</p><p style="color:var(--g600);margin:0 0 20px">The route that fits is on the right.</p><div class="ans"><button id="restart">Try another<small>Answer the questions again</small></button></div>`;
-    $("restart").onclick=()=>{path=[];pending=null;result=null;renderQuiz();};
-  } else {
-    const Q = QS[step];
-    $("quiz").innerHTML = `<div class="prog">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><p class="q">${Q.q}</p>
-      <div class="ans">${Q.a.map((a,i)=>`<button data-a="${i}"><span>${a[0]}${a[1]?`<small>${a[1]}</small>`:""}</span><span>→</span></button>`).join("")}</div>
-      ${path.length?'<button class="back" id="back">← Back</button>':""}`;
-    $("quiz").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
-      const nx = Q.a[+b.dataset.a][2];
-      if(typeof nx==="object"){ result={route:nx.route,urgent:false}; }
-      else if(typeof nx==="string" && nx.startsWith("urgent:")){ pending=nx.split(":")[1]; path.push("urgent"); }
-      else if(typeof nx==="boolean"){ result={route:pending,urgent:nx}; }
-      else path.push(nx);
-      renderQuiz();
-    });
-    if($("back")) $("back").onclick=()=>{path.pop();renderQuiz();};
-  }
-  if(result){
-    const R = ROUTES[result.route];
-    $("rec").innerHTML = `<div class="label">Best fit</div><h3>${R.t}</h3><p>${R.s}</p><a class="btn" href="${R.href}" target="_blank" rel="noopener">${R.cta} ↗</a>
-      ${result.urgent?`<div class="urgent"><i></i><div>Submit first, then post in <a href="${LINKS.slack}" target="_blank" rel="noopener">#discuss-creative-requests</a> so we see it. We’ll reply in thread.</div></div>`:""}`;
-  } else {
-    $("rec").innerHTML = `<div class="label">Best fit</div><p class="wait">Answer the questions to see which route fits and why.</p>`;
-  }
-}
-$("routes").innerHTML = Object.values(ROUTES).map(r=>`<a class="panel route" href="${r.href}" target="_blank" rel="noopener"><b>${r.t}</b><small>${r.s}</small><span>${r.cta} ↗</span></a>`).join("");
-
 /* EVENTS */
 document.addEventListener("click", e=>{
   const rvb = e.target.closest("[data-review]"); if(rvb){ openReview(); return; }
@@ -1254,7 +1220,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="/" && document.activeElement!==$("q") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); $("q").focus(); }
 });
 
-renderChips(); renderCards(); renderSizes(); renderQuiz(); renderSkills(); renderGut(); rvReset();
+renderChips(); renderCards(); renderSizes(); renderSkills(); renderGut(); rvReset();
 show(location.hash.slice(1));
 }
 </script>
