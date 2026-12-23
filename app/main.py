@@ -14,12 +14,14 @@ Environment (set on the Rapid Build service, never in this repo):
   REVIEW_MAX_MB              upload cap in MB (default 20)
   REQUIRE_SIGNIN             "false" only for local testing
   SLACK_API_BASE             override for testing (default https://slack.com/api)
+  FEEDBACK_SLACK_USER        Slack user ID that receives Feedback flags as a DM from the app
+                             (uses the same bot token; no extra Slack permission needed)
 """
 import os, re, time, html
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -90,11 +92,11 @@ async def who_is(authorization: str) -> dict | None:
 # ---------- rate limit ----------
 _recent: dict[str, list[float]] = {}
 
-def check_rate(key: str):
+def check_rate(key: str, what: str = "reviews"):
     now = time.time()
     hits = [t for t in _recent.get(key, []) if now - t < RATE_WINDOW]
     if len(hits) >= RATE_LIMIT:
-        raise HTTPException(429, "That's a lot of reviews in a short time. Wait a few minutes and try again.")
+        raise HTTPException(429, f"That's a lot of {what} in a short time. Wait a few minutes and try again.")
     hits.append(now)
     _recent[key] = hits
 
@@ -105,6 +107,12 @@ def slack_token() -> str:
 
 def channel_id() -> str:
     return os.getenv("SLACK_CHANNEL_ID", "").strip()
+
+def feedback_user() -> str:
+    return os.getenv("FEEDBACK_SLACK_USER", "").strip()
+
+def escape_slack(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 def to_slack_text(message: str) -> str:
     # Escape everything Slack treats as markup, then allow exactly one mention: @here.
@@ -147,8 +155,51 @@ SLACK_ERRORS = {
 @app.get("/api/review/config")
 def review_config():
     return JSONResponse({"enabled": bool(slack_token() and channel_id()),
-                         "channel": f"#{CHANNEL_NAME}", "max_mb": MAX_BYTES // (1024 * 1024)},
+                         "channel": f"#{CHANNEL_NAME}", "max_mb": MAX_BYTES // (1024 * 1024),
+                         "feedback": bool(slack_token() and feedback_user())},
                         headers=NO_CACHE)
+
+
+FEEDBACK_TYPES = {"bug": "Bug", "idea": "Idea", "content": "Content fix"}
+MAX_PAGE = 60
+
+@app.post("/api/feedback")
+async def post_feedback(payload: dict = Body(...), authorization: str = Header("")):
+    if not (slack_token() and feedback_user()):
+        raise HTTPException(503, "Feedback isn't set up yet.")
+
+    user = await who_is(authorization)
+    if REQUIRE_SIGNIN and not user:
+        raise HTTPException(401, "Please sign in through the toolkit page and try again.")
+    user = user or {"email": "", "name": "someone"}
+
+    kind = FEEDBACK_TYPES.get(str(payload.get("type", "")).lower())
+    if not kind:
+        raise HTTPException(400, "Pick a type: bug, idea or content fix.")
+    message = str(payload.get("message", "")).strip()[:MAX_MESSAGE]
+    if not message:
+        raise HTTPException(400, "Write a short note first.")
+    page = re.sub(r"[^\w ·&'’,.-]", "", str(payload.get("page", "")))[:MAX_PAGE].strip() or "Unknown page"
+    check_rate("feedback:" + (user["email"] or "anonymous"), "feedback")
+
+    quoted = "\n".join("> " + line for line in escape_slack(message).splitlines() or [""])
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            who = await slack_mention(c, user["email"], escape_slack(user["name"]))
+            text = (f":triangular_flag_on_post: *Brand Toolkit feedback* · {kind}\n{quoted}\n"
+                    f"_From {who} on {escape_slack(page)}_")
+            await slack_call(c, "chat.postMessage", json={
+                "channel": feedback_user(), "text": text,
+                "unfurl_links": False, "unfurl_media": False})
+    except SlackError as e:
+        status, msg = SLACK_ERRORS.get(e.code, (502, "Slack didn't accept the message."))
+        print(f"feedback: slack error {e.code} for {user['email'] or 'anonymous'}", flush=True)
+        raise HTTPException(status, msg)
+    except httpx.RequestError:
+        raise HTTPException(502, "Couldn't reach Slack. Try again in a moment.")
+
+    print(f"feedback: sent {kind} for {user['email'] or 'anonymous'}", flush=True)
+    return {"ok": True}
 
 
 @app.post("/api/review")
