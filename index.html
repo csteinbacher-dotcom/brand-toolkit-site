@@ -523,6 +523,19 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
 .mact .btn{flex:1;justify-content:center}
 .next{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--black);color:var(--white);font-size:14px}
 .next ol{margin:6px 0 0;padding-left:20px;color:var(--g200)}
+.fb-flag{position:fixed;right:20px;bottom:20px;z-index:60;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--black);background:var(--black);color:var(--white);font:inherit;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;transition:transform .1s,background .15s}
+.fb-flag:hover{background:#1a1a1a}
+.fb-flag:active{transform:translateY(1px)}
+.fb-types{display:flex;gap:8px;flex-wrap:wrap}
+.fb-types button{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--g300);background:var(--white);font:inherit;font-size:14px;cursor:pointer}
+.fb-types button:hover{border-color:var(--black)}
+.fb-types button[aria-pressed="true"]{background:var(--black);color:var(--white);border-color:var(--black)}
+.fb-page{font-size:13px;color:var(--g600);margin:-6px 0 18px}
+.fb-err{color:#b00020;font-size:14px;margin:0 0 12px}
+.fb-done{text-align:center;padding:10px 0 4px}
+.fb-done b{display:block;font-size:20px;font-weight:500;margin-bottom:6px}
+.fb-done p{color:var(--g600);margin:0 0 20px;font-size:14px}
+@media(max-width:520px){.fb-flag{right:12px;bottom:12px}}
 .next li{padding:2px 0}
 .mnote{font-size:12px;color:var(--g500);margin-top:14px}
 .rv-err{margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid var(--g300);background:var(--g50);font-size:14px;color:var(--g700)}
@@ -648,6 +661,36 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
     </div>
   </div>
 </div>
+<button class="fb-flag" id="fbOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg>Feedback</button>
+<div class="modal" id="fb" role="dialog" aria-modal="true" aria-labelledby="fbT">
+  <div class="mbox">
+    <div class="mhead"><div><div class="label">Feedback</div><h2 id="fbT">How can we make this better?</h2></div><button class="x" id="fbClose" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="fbForm">
+      <p>Goes straight to Christian on the Creative team, in Slack.</p>
+      <div class="mstep">
+        <div class="label" id="fbTypeL">What kind of feedback?</div>
+        <div class="fb-types" role="group" aria-labelledby="fbTypeL">
+          <button type="button" data-fb="bug" aria-pressed="false">Bug</button>
+          <button type="button" data-fb="idea" aria-pressed="true">Idea</button>
+          <button type="button" data-fb="content" aria-pressed="false">Content fix</button>
+        </div>
+      </div>
+      <div class="mstep">
+        <label class="label" for="fbMsg">Your note</label>
+        <textarea class="msg" id="fbMsg" rows="4" maxlength="2000" placeholder="What’s wrong, or what would help?"></textarea>
+      </div>
+      <p class="fb-page" id="fbPage"></p>
+      <p class="fb-err" id="fbErr" hidden></p>
+      <div class="mact" id="fbActServer"><button class="btn" type="button" id="fbSend">Send feedback</button></div>
+      <div class="mact" id="fbActManual" hidden><a class="btn" id="fbDM" href="#" target="_blank" rel="noopener">Message Christian in Slack ↗</a></div>
+    </div>
+    <div class="fb-done" id="fbDone" hidden>
+      <b>Thanks, it’s sent.</b>
+      <p>Christian will get it in Slack and may reply there.</p>
+      <div class="mact"><button class="btn" type="button" id="fbDoneClose">Close</button></div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"><i></i><span></span></div>
 
 <script>
@@ -666,7 +709,8 @@ const LINKS = {
   studioBoard: "${LINK_STUDIO_BOARD}",
   webFixes: "${LINK_FORM_WEBFIX}",
   slack: "${LINK_SLACK}",
-  process: "${LINK_PROCESS}"
+  process: "${LINK_PROCESS}",
+  feedbackDM: "${LINK_FEEDBACK_DM}"
 };
 
 const TILES = [
@@ -1110,10 +1154,42 @@ function rvApplyMode(){
   $("rvNote").textContent = srv ? "Your file goes straight to Slack. The toolkit doesn’t keep a copy, and reviews happen in Slack."
                                 : "Your file stays in your browser. Nothing is uploaded or saved here, and reviews happen in Slack.";
 }
+/* FEEDBACK: a DM to Christian through the toolkit server; a Slack link elsewhere. */
+let fbServer = false, fbType = "idea", fbSending = false, fbLast = null;
+const VIEW_NAMES = {home:"Home",request:"How we work",templates:"Templates",sizes:"Size finder",basics:"Brand basics",skills:"Skills"};
+function fbPageName(){ const v = location.hash.slice(1); return VIEW_NAMES[v] || "Home"; }
+function fbApplyMode(){ $("fbActServer").hidden = !fbServer; $("fbActManual").hidden = fbServer; $("fbMsg").closest(".mstep").hidden = !fbServer; $("fbPage").hidden = !fbServer;
+  $("fbForm").querySelector(".fb-types").closest(".mstep").hidden = !fbServer;
+  $("fbForm").querySelector("p").textContent = fbServer ? "Goes straight to Christian on the Creative team, in Slack." : "Send Christian on the Creative team a message in Slack."; }
+$("fbDM").href = LINKS.feedbackDM;
+function fbSetType(t){ fbType = t; document.querySelectorAll("[data-fb]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.fb===t))); }
+document.querySelectorAll("[data-fb]").forEach(b=>b.addEventListener("click", ()=>fbSetType(b.dataset.fb)));
+$("fbMsg").addEventListener("input", ()=>{ $("fbErr").hidden = true; });
+function openFeedback(){ fbLast = document.activeElement; $("fbErr").hidden = true; $("fbForm").hidden = false; $("fbDone").hidden = true;
+  $("fbPage").textContent = "From: " + fbPageName(); fbApplyMode(); $("fb").classList.add("on"); (fbServer ? $("fbMsg") : $("fbDM")).focus(); }
+function closeFeedback(){ $("fb").classList.remove("on"); if(fbLast && fbLast.focus) fbLast.focus(); }
+$("fbOpen").addEventListener("click", openFeedback);
+$("fbClose").addEventListener("click", closeFeedback);
+$("fbDoneClose").addEventListener("click", closeFeedback);
+$("fb").addEventListener("click", e=>{ if(e.target.id==="fb") closeFeedback(); });
+$("fbSend").addEventListener("click", async ()=>{
+  if(fbSending) return;
+  const message = $("fbMsg").value.trim();
+  if(!message){ $("fbErr").textContent = "Write a short note first."; $("fbErr").hidden = false; $("fbMsg").focus(); return; }
+  fbSending = true; $("fbErr").hidden = true; const btn = $("fbSend"); btn.textContent = "Sending…"; btn.setAttribute("aria-disabled","true");
+  try{
+    const r = await fetch("/api/feedback", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ type: fbType, message, page: fbPageName() }) });
+    if(r.ok){ $("fbMsg").value = ""; fbSetType("idea"); $("fbForm").hidden = true; $("fbDone").hidden = false; $("fbDoneClose").focus(); }
+    else{ let d = ""; try{ d = (await r.json()).detail || ""; }catch(_){}
+      $("fbErr").innerHTML = esc(d || "That didn’t send.") + ' You can <a href="' + LINKS.feedbackDM + '" target="_blank" rel="noopener">message Christian in Slack</a> instead.'; $("fbErr").hidden = false; }
+  }catch(_){ $("fbErr").innerHTML = 'Couldn’t reach the server. You can <a href="' + LINKS.feedbackDM + '" target="_blank" rel="noopener">message Christian in Slack</a> instead.'; $("fbErr").hidden = false; }
+  finally{ fbSending = false; btn.textContent = "Send feedback"; btn.removeAttribute("aria-disabled"); }
+});
+fbApplyMode();
 (async()=>{
   try{
     const r = await fetch("/api/review/config", { credentials: "same-origin", cache: "no-store" });
-    if(r.ok){ const c = await r.json(); if(c && c.enabled === true){ serverMode = true; reviewMaxMB = c.max_mb || 20; rvApplyMode(); } }
+    if(r.ok){ const c = await r.json(); if(c && c.enabled === true){ serverMode = true; reviewMaxMB = c.max_mb || 20; rvApplyMode(); } if(c && c.feedback === true){ fbServer = true; fbApplyMode(); } }
   }catch(_){}
 })();
 $("rvSentOpen").href = LINKS.slack;
@@ -1222,6 +1298,7 @@ document.addEventListener("click", e=>{
 $("q").addEventListener("input", ()=>{ if(chan!=="All"){ chan="All"; renderChips(); } if(location.hash!=="#templates") go("templates"); renderCards(); });
 $("clearQ").onclick=()=>{ $("q").value=""; chan="All"; renderChips(); renderCards(); $("q").focus(); };
 document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && $("fb").classList.contains("on")) { closeFeedback(); return; }
   if(e.key==="Escape" && $("rv").classList.contains("on")) { closeReview(); return; }
   if(e.key==="Escape" && $("drawer").classList.contains("on")) closeTpl();
   if(e.key==="/" && document.activeElement!==$("q") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); $("q").focus(); }

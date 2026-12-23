@@ -33,6 +33,8 @@ This repo is public so Rapid Build can build it, so **no internal links or secre
 | `SLACK_BOT_TOKEN` | Slack app bot token for Creative review sending. **Mark as secret.** Without it, sending is off and the page shows the manual steps |
 | `SLACK_CHANNEL_NAME` | Optional display name of the review channel (default `discuss-creative-requests`) |
 | `REVIEW_MAX_MB` | Optional upload cap in MB (default 20) |
+| `FEEDBACK_SLACK_USER` | Slack user ID that gets Feedback flags as a DM from the Brand Toolkit app. Without it, the Feedback flag links to that person in Slack instead |
+| `LINK_FEEDBACK_DM` | Link to the feedback owner in Slack, used when direct sending is off |
 
 To change a link, edit the variable in Rapid Build and save (the service redeploys on its own). No code change needed.
 
