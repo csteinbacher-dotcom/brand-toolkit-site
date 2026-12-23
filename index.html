@@ -408,6 +408,10 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
   .hw-step.first p{color:var(--g300)}
   .hw-step.first .btn{background:var(--white);color:var(--black);border-color:var(--white)}
   .hw-step.first .btn:hover{background:var(--g200)}
+  .hw-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+  .hw-alt{color:var(--white);font-size:14px;font-weight:500;text-underline-offset:3px}
+  .hw-alt:hover{color:var(--g300)}
+  .include a{color:var(--black)}
   .hw-step:not(.first) .btn{background:var(--white);color:var(--black);border-color:var(--black)}
   .hw-step:not(.first) .btn:hover{background:var(--g100)}
   .include{background:var(--white);border:1px solid var(--g200);border-radius:12px}
@@ -425,8 +429,11 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
       <li class="hw-step first">
         <div class="n">Step 1</div>
         <h2>Submit the request form</h2>
-        <p>Everything goes through it: new creative, campaign or event work, and website fixes.</p>
-        <a class="btn" href="${LINK_FORM_REQUEST}" target="_blank" rel="noopener">Open the request form ↗</a>
+        <p>For new creative and campaign or event work. Website fixes have their own form.</p>
+        <div class="hw-actions">
+          <a class="btn" href="${LINK_FORM_REQUEST}" target="_blank" rel="noopener">Open the request form ↗</a>
+          <a class="hw-alt" href="${LINK_FORM_WEBFIX}" target="_blank" rel="noopener">Website fix form ↗</a>
+        </div>
       </li>
       <li class="hw-step">
         <div class="n">Step 2 · only if urgent</div>
@@ -445,7 +452,7 @@ h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}
     <div class="include">
       <div><b>One-off creative</b><span>What it is, where it’s going and when you need it.</span></div>
       <div><b>Campaign or event work</b><span>The campaign or event it belongs to.</span></div>
-      <div><b>Website fix</b><span>The page URL and what needs fixing.</span></div>
+      <div><b>Website fix</b><span>The page URL and what needs fixing, in the <a href="${LINK_FORM_WEBFIX}" target="_blank" rel="noopener">website fix form</a>.</span></div>
     </div>
   </section>
 </main>
